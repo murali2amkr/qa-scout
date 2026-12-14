@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Demo Shop{% endblock %} · Demo Shop</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2933; background: #f7f8fa; }
+    header { background: #1f2933; color: #fff; padding: .6rem 1.2rem; display: flex; gap: 1rem; align-items: center; }
+    header a, header button { color: #fff; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+    header .brand { font-weight: 700; margin-right: auto; }
+    main { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
+    .card { background: #fff; border: 1px solid #dde2e8; border-radius: 8px; padding: .8rem; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e4e7eb; }
+    .error { color: #b42318; }
+    .ok { color: #027a48; }
+    button, input[type=submit] { padding: .4rem .8rem; }
+    label { display: block; margin-top: .6rem; }
+    .totals { margin-top: 1rem; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand">Demo Shop</span>
+    {% if user %}
+      <nav aria-label="Main">
+        <a href="/products">Products</a>
+        <a href="/cart">Cart ({{ cart_count }})</a>
+        <a href="/orders">My orders</a>
+        {% if user.role == 'admin' %}
+          <a href="/admin/products">Admin: products</a>
+          <a href="/admin/orders">Admin: orders</a>
+        {% endif %}
+      </nav>
+      <span data-test="current-user">{{ user.name }} ({{ user.role }})</span>
+      <form method="post" action="/logout"><button type="submit">Log out</button></form>
+    {% endif %}
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

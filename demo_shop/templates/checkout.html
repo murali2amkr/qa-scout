@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Checkout{% endblock %}
+{% block content %}
+<h1>Checkout</h1>
+{% if errors.form %}<p class="error" role="alert">{{ errors.form }}</p>{% endif %}
+<p>Order total: <span data-test="checkout-total">{{ s.total|money }}</span></p>
+<form method="post" novalidate>
+  {% for field, label, help in [("name","Full name",""),("email","Email",""),("address","Address",""),("postal","Postal code","5 digits"),("card","Card number","Test card: 4242 4242 4242 4242")] %}
+    <label for="{{ field }}">{{ label }}</label>
+    <input id="{{ field }}" name="{{ field }}" value="{{ form[field] }}" {% if help %}aria-describedby="{{ field }}-help"{% endif %}>
+    {% if help %}<small id="{{ field }}-help">{{ help }}</small>{% endif %}
+    {% if errors[field] %}<p class="error" role="alert" data-test="error-{{ field }}">{{ errors[field] }}</p>{% endif %}
+  {% endfor %}
+  <p><button type="submit">Place order</button></p>
+</form>
+{% endblock %}

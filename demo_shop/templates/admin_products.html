@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Admin: products{% endblock %}
+{% block content %}
+<h1>Manage products</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<table><thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Actions</th></tr></thead><tbody>
+{% for p in products %}<tr><td>{{ p.id }}</td><td>{{ p.name }}</td><td>{{ p.price|money }}</td>
+<td><form method="post" action="/admin/products/{{ p.id }}/delete"><button type="submit" aria-label="Delete {{ p.name }}">Delete</button></form></td></tr>{% endfor %}
+</tbody></table>
+<h2>Add product</h2>
+<form method="post">
+  <label for="name">Product name</label><input id="name" name="name">
+  <label for="price">Price</label><input id="price" name="price" type="number" step="0.01">
+  <p><button type="submit">Add product</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{
+  "_comment": "Hidden answer key for evaluation only. Never shown to the agent. Match rules are used by eval/score.py.",
+  "bugs": [
+    {"id": "checkout_accepts_invalid_email", "title": "Checkout accepts an invalid email address",
+     "category": "validation", "severity": "medium",
+     "match": {"url": ["/checkout", "/orders/"], "keywords": ["email"]}},
+    {"id": "discount_ignores_quantity", "title": "SAVE10 discount is wrong when quantity > 1",
+     "category": "functional", "severity": "high",
+     "match": {"url": ["/cart", "/checkout"], "keywords": ["discount", "save10", "total"]}},
+    {"id": "clear_cart_does_nothing", "title": "'Clear cart' button does nothing",
+     "category": "functional", "severity": "medium",
+     "match": {"url": ["/cart"], "keywords": ["clear cart", "clear-cart", "clear"]}},
+    {"id": "empty_search_crash", "title": "Empty search returns HTTP 500",
+     "category": "error", "severity": "high",
+     "match": {"url": ["/products?q=", "/products"], "keywords": ["500", "empty search", "empty query", "server error", "q="]}},
+    {"id": "case_sensitive_search", "title": "Product search is case-sensitive",
+     "category": "functional", "severity": "low",
+     "match": {"url": ["/products"], "keywords": ["case", "lowercase", "lower-case"]}},
+    {"id": "images_missing_alt", "title": "Product images have no alt text",
+     "category": "accessibility", "severity": "medium",
+     "match": {"url": ["/products"], "keywords": ["alt", "image"]}},
+    {"id": "order_history_slow", "title": "My orders page takes ~3 seconds to load",
+     "category": "performance", "severity": "medium",
+     "match": {"url": ["/orders"], "keywords": ["slow", "load", "ms", "seconds", "performance"]}},
+    {"id": "customer_can_open_admin_orders", "title": "Customer can open the admin-only orders page",
+     "category": "permissions", "severity": "critical",
+     "match": {"url": ["/admin/orders"], "keywords": ["admin", "customer", "access", "permission"]}},
+    {"id": "quantity_accepts_negative", "title": "Cart accepts zero or negative quantities",
+     "category": "validation", "severity": "high",
+     "match": {"url": ["/cart"], "keywords": ["negative", "quantity", "zero", "-1", "0"]}}
+  ]
+}

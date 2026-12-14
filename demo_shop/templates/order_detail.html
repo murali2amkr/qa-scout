@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Order #{{ order.id }}{% endblock %}
+{% block content %}
+<h1>Order #{{ order.id }}</h1>
+<p class="ok" role="status">Thank you! Your order is confirmed.</p>
+<p>Total paid: <span data-test="order-total">{{ order.total|money }}</span></p>
+<p>Ship to: {{ order.address }}</p>
+<button type="button" id="receipt">Email me a receipt</button>
+<p id="receipt-status" role="status"></p>
+<script>
+  document.getElementById('receipt').addEventListener('click', async () => {
+    const out = document.getElementById('receipt-status');
+    try {
+      const r = await fetch('/api/send-receipt', {method: 'POST'});
+      out.textContent = r.ok ? 'Receipt sent.' : 'Could not send receipt.';
+    } catch (e) { out.textContent = 'Could not send receipt.'; }
+  });
+</script>
+{% endblock %}

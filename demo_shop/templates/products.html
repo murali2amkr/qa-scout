@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Products{% endblock %}
+{% block content %}
+<h1>Products</h1>
+<form method="get" action="/products" role="search">
+  <label for="q">Search products</label>
+  <input id="q" name="q" value="{{ query }}">
+  <button type="submit">Search</button>
+</form>
+<p data-test="result-count">{{ products|length }} product(s)</p>
+<div class="grid">
+  {% for p in products %}
+  <div class="card" data-test="product-card">
+    {% if missing_alt %}<img src="/img/{{ p.id }}.svg" width="160" height="100">
+    {% else %}<img src="/img/{{ p.id }}.svg" width="160" height="100" alt="{{ p.name }}">{% endif %}
+    <h2 data-test="product-name">{{ p.name }}</h2>
+    <p data-test="product-price">{{ p.price|money }}</p>
+    <form method="post" action="/cart/add">
+      <input type="hidden" name="product_id" value="{{ p.id }}">
+      <button type="submit" aria-label="Add {{ p.name }} to cart">Add to cart</button>
+    </form>
+  </div>
+  {% else %}
+  <p>No products match your search.</p>
+  {% endfor %}
+</div>
+{% endblock %}

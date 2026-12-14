@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Admin: orders{% endblock %}
+{% block content %}
+<h1>All orders</h1>
+<table><thead><tr><th>Order</th><th>Customer</th><th>Email</th><th>Address</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+{% for o in orders %}<tr data-test="admin-order-row"><td>#{{ o.id }}</td><td>{{ o.user }}</td><td>{{ o.email }}</td><td>{{ o.address }}</td><td>{{ o.total|money }}</td><td>{{ o.status }}</td>
+<td><form method="post" action="/admin/orders/{{ o.id }}/ship"><button type="submit" aria-label="Mark order {{ o.id }} shipped">Mark shipped</button></form></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

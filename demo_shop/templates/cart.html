@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block title %}Cart{% endblock %}
+{% block content %}
+<h1>Your cart</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if not s.lines %}
+  <p data-test="cart-empty">Your cart is empty.</p>
+{% else %}
+<table>
+  <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Line total</th></tr></thead>
+  <tbody>
+  {% for line in s.lines %}
+    <tr data-test="cart-line">
+      <td>{{ line.product.name }}</td>
+      <td>{{ line.product.price|money }}</td>
+      <td>
+        <form method="post" action="/cart/update">
+          <input type="hidden" name="product_id" value="{{ line.product.id }}">
+          <label for="qty-{{ line.product.id }}">Quantity for {{ line.product.name }}</label>
+          <input id="qty-{{ line.product.id }}" name="qty" type="number" value="{{ line.qty }}">
+          <button type="submit" aria-label="Update quantity for {{ line.product.name }}">Update</button>
+        </form>
+      </td>
+      <td data-test="line-total">{{ line.line_total|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/cart/discount">
+  <label for="code">Discount code</label>
+  <input id="code" name="code" value="{{ s.code or '' }}">
+  <button type="submit">Apply discount</button>
+</form>
+<div class="totals">
+  <p>Subtotal: <span data-test="cart-subtotal">{{ s.subtotal|money }}</span></p>
+  {% if s.code %}<p>Discount ({{ s.code }}): <span data-test="cart-discount">-{{ s.discount|money }}</span></p>{% endif %}
+  <p><strong>Total: <span data-test="cart-total">{{ s.total|money }}</span></strong></p>
+</div>
+<p>
+  {% if dead_clear_button %}
+    <button type="button" data-test="clear-cart">Clear cart</button>
+  {% else %}
+    <form method="post" action="/cart/clear" style="display:inline"><button type="submit" data-test="clear-cart">Clear cart</button></form>
+  {% endif %}
+  <a href="/checkout">Go to checkout</a>
+</p>
+{% endif %}
+{% endblock %}
