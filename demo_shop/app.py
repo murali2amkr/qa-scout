@@ -17,7 +17,6 @@ from flask import Flask, abort, redirect, render_template, request, session, url
 from itsdangerous import BadSignature, URLSafeSerializer
 
 SESSION_TTL = int(os.environ.get("SHOP_SESSION_TTL", "1800"))  # seconds
-SLOW_SECONDS = float(os.environ.get("SHOP_SLOW_SECONDS", "3"))
 
 
 def bug(name: str) -> bool:
@@ -332,7 +331,9 @@ def checkout():
 @login_required
 def orders():
     if bug("order_history_slow"):
-        time.sleep(SLOW_SECONDS)  # BUG: unindexed query simulation, page takes seconds to load.
+        time.sleep(
+            float(os.environ.get("SHOP_SLOW_SECONDS", "3"))
+        )  # BUG: unindexed query simulation, page takes seconds to load.
     mine = [o for o in ORDERS if o["user"] == current_user()["name"]]
     return render_template("orders.html", orders=mine)
 
