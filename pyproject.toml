@@ -1,0 +1,39 @@
+[project]
+name = "qa-scout"
+version = "0.1.0"
+description = "An AI agent that explores a web app like a skilled manual tester and turns confirmed bugs into Cypress/Playwright tests."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "anthropic>=2.0",
+    "playwright>=1.50",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+demo = ["flask>=3.0"]
+dev = ["flask>=3.0", "pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+qa-scout = "qa_scout.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["qa_scout*"]
+
+[tool.setuptools.package-data]
+qa_scout = ["templates/*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]

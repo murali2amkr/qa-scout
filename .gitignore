@@ -1,0 +1,28 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# saved login sessions (cookies) - never commit
+.qa-scout/
+playwright/.auth/
+tests/generated/playwright/.auth/
+
+# run output
+runs/
+*.log
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# node
+node_modules/
+tests/generated/test-results/
+tests/generated/playwright-report/
+tests/generated/cypress/screenshots/
+tests/generated/cypress/videos/
