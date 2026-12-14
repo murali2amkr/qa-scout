@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-14 20:39",
+  "llm": false,
+  "effort": "medium",
+  "rows": [
+    {
+      "run": "baseline: crawler + oracles, no LLM",
+      "bugs_found": 4,
+      "total_bugs": 9,
+      "recall": 0.44,
+      "false_alarms": 0,
+      "precision": 1.0,
+      "duplicates": 0,
+      "needs_review": 0,
+      "cost_usd": 0,
+      "seconds": 17.3,
+      "found": [
+        "customer_can_open_admin_orders",
+        "empty_search_crash",
+        "images_missing_alt",
+        "order_history_slow"
+      ],
+      "false_alarm_titles": [],
+      "extra": ""
+    }
+  ]
+}
