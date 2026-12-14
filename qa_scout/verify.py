@@ -7,12 +7,14 @@ behaviour really does not happen. The same check is what the generated test asse
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from .browser import Browser
 from .config import Config
 from .models import Check, Finding, Step
+from .oracles import FindingStore
 
 
 @dataclass
@@ -105,3 +107,41 @@ def verify(pw_browser, cfg: Config, finding: Finding, run_dir: Path) -> VerifyRe
         return VerifyResult(True, f"reproduced on replay: {observed}", shot)
     finally:
         browser.close()
+
+
+class Confirmer:
+    """Gatekeeper for findings: replay each one; keep it only if the bug reproduces.
+
+    Findings without a check can't be replayed; they are kept but marked 'suspected' (no test).
+    Automatic findings that fail replay are remembered so they are not re-verified every page.
+    """
+
+    def __init__(self, pw_browser, cfg: Config, run_dir: Path, log: Callable[[str, str], None]):
+        self.pw_browser = pw_browser
+        self.cfg = cfg
+        self.run_dir = run_dir
+        self.log = log
+        self.store = FindingStore()
+        self.rejected: list[dict] = []
+        self._rejected_keys: set[str] = set()
+
+    def known(self, finding: Finding) -> bool:
+        key = finding.fingerprint()
+        return key in self._rejected_keys or any(f.fingerprint() == key for f in self.store.findings)
+
+    def accept(self, finding: Finding) -> bool:
+        if self.known(finding):
+            return False
+        outcome = verify(self.pw_browser, self.cfg, finding, self.run_dir)
+        if outcome.screenshot:
+            finding.screenshots.append(outcome.screenshot)
+        if outcome.reproduced or not finding.check:
+            finding.status = "confirmed" if outcome.reproduced else "suspected"
+            self.store.add(finding)
+            self.log("finding", f"{finding.id} [{finding.status}/{finding.severity}] {finding.title}")
+            return True
+        if finding.source != "agent":
+            self._rejected_keys.add(finding.fingerprint())
+        self.rejected.append({"title": finding.title, "source": finding.source, "reason": outcome.detail})
+        self.log("rejected", f"{finding.title}: {outcome.detail}")
+        return False

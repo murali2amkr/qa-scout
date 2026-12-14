@@ -31,7 +31,7 @@ from .models import (
     ValidationError,
 )
 from .safety import Budget, redact
-from .verify import verify
+from .verify import Confirmer
 
 SYSTEM_PROMPT = """You are qa-scout, a senior exploratory tester. You test a web application in a real \
 browser, the way a skilled manual tester would, and you report only bugs you can show.
@@ -244,9 +244,8 @@ class Agent:
         self.dry_run = dry_run
         self.log = log
         self.budget = Budget(cfg.max_steps, cfg.max_minutes * 60, cfg.max_cost_usd)
-        self.store = oracles.FindingStore()
+        self.confirmer = Confirmer(pw_browser, cfg, run_dir, self._trace)
         self.a11y_checked: set[str] = set()
-        self._rejected_keys: set[str] = set()  # automatic findings that replay disproved; don't retry
         self.browser: Browser | None = None
         self.result: RunResult | None = None
 
@@ -266,7 +265,8 @@ class Agent:
             self._loop(self._first_message(mode, goal, start_path))
         finally:
             self.browser.close()
-        self.result.findings = self.store.findings
+        self.result.findings = self.confirmer.store.findings
+        self.result.rejected = self.confirmer.rejected
         self.result.usage = self.budget.summary()
         return self.result
 
@@ -423,39 +423,16 @@ class Agent:
             check=Check.from_dict(inp["check"]),
             source="agent",
         )
-        if finding.fingerprint() in {f.fingerprint() for f in self.store.findings}:
-            return "Already reported.", False
+        if self.confirmer.known(finding):
+            return "Already reported (or already disproved by replay).", False
         finding.screenshots.append(self.browser.screenshot(f"bug-{finding.title}"))
         accepted = self._accept(finding)
         if accepted:
             return f"Confirmed as {finding.id}: {finding.status}. A regression test will be generated.", False
         return (
-            f"NOT reproduced on replay: {self.result.rejected[-1]['reason']}. Fix the steps or the check "
+            f"NOT reproduced on replay: {self.confirmer.rejected[-1]['reason']}. Fix the steps or the check "
             "and report again, or move on."
         ), False
 
     def _accept(self, finding: Finding) -> bool:
-        """Verify a finding by replay. Confirmed findings are stored; the rest are kept as 'rejected'."""
-        key = finding.fingerprint()
-        if key in {f.fingerprint() for f in self.store.findings} or key in self._rejected_keys:
-            return False
-        outcome = verify(self.pw_browser, self.cfg, finding, self.run_dir)
-        if outcome.screenshot:
-            finding.screenshots.append(outcome.screenshot)
-        if outcome.reproduced:
-            finding.status = "confirmed"
-            self.store.add(finding)
-            self._trace("finding", f"{finding.id} [{finding.severity}] {finding.title} - {outcome.detail}")
-            return True
-        if not finding.check:  # nothing to replay: keep it, clearly marked as unconfirmed
-            finding.status = "suspected"
-            self.store.add(finding)
-            self._trace("finding", f"{finding.id} [suspected] {finding.title}")
-            return True
-        if finding.source == "oracle":
-            self._rejected_keys.add(key)
-        self.result.rejected.append(
-            {"title": finding.title, "source": finding.source, "reason": outcome.detail}
-        )
-        self._trace("rejected", f"{finding.title}: {outcome.detail}")
-        return False
+        return self.confirmer.accept(finding)
