@@ -116,6 +116,9 @@ def main() -> int:
     ap.add_argument("--findings", default=str(ROOT / "eval" / "fixtures" / "reference_findings.json"))
     ap.add_argument("--out", default=str(ROOT / "tests" / "generated"))
     ap.add_argument("--format", choices=["cypress", "playwright", "both"], default="both")
+    ap.add_argument(
+        "--require-cypress", action="store_true", help="fail instead of skipping if Cypress is missing"
+    )
     args = ap.parse_args()
 
     data = json.loads(Path(args.findings).read_text())
@@ -133,6 +136,10 @@ def main() -> int:
     try:
         for fmt in formats:
             if fmt == "cypress" and not cypress_available(out):
+                if args.require_cypress:
+                    print("cypress: binary not installed and --require-cypress was given")
+                    ok = False
+                    continue
                 print(
                     "cypress: SKIPPED (Cypress binary not installed; run `npx cypress install`). CI runs it."
                 )

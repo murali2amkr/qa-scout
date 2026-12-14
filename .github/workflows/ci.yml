@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -e ".[dev]"
+          python -m playwright install --with-deps chromium
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Unit tests (no browser, LLM mocked)
+        run: pytest tests/unit -q
+      - name: Integration tests (real browser + demo shop, scripted LLM)
+        run: pytest tests/integration -q
+      - name: Evaluation baseline (no LLM, no API key needed)
+        run: python eval/run_eval.py --skip-llm
+
+  generated-tests:
+    # Every generated test must FAIL on the buggy shop and PASS on the fixed shop, in both frameworks.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: tests/generated/package-lock.json
+      - name: Install
+        run: |
+          pip install -e ".[dev]"
+          cd tests/generated
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Verify generated Cypress and Playwright tests
+        run: python eval/verify_generated_tests.py --format both --require-cypress
