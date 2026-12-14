@@ -1,0 +1,36 @@
+# qa-scout configuration for the bundled demo shop.
+# Secrets are NOT stored here: credentials come from env vars (see .env.example).
+
+base_url = "http://127.0.0.1:5000"
+allowed_domains = ["127.0.0.1", "localhost"]
+
+# Roles, highest privilege first. Credentials: APP_USER_<ROLE> / APP_PASSWORD_<ROLE>.
+roles = ["admin", "customer"]
+default_role = "customer"
+
+[model]
+name = "claude-opus-5-5"
+effort = "medium"          # low | medium | high | xhigh | max
+
+[login]
+path = "/login"
+username_label = "Username"
+password_label = "Password"
+submit_button = "Log in"
+
+[limits]
+max_steps = 40             # browser actions per run
+max_minutes = 10
+max_cost_usd = 2.00
+
+[oracles]
+slow_page_ms = 2000        # a page slower than this is reported
+
+[safety]
+# Requests matching these patterns are always blocked (payments, emails, ...).
+blocked_url_patterns = ["*/api/send-*", "*/email*", "*stripe.com*", "*paypal.com*", "*/payments/*"]
+
+# What each role is allowed to open. Used by `permissions` mode. Paths not listed here
+# are judged by the "hidden page" heuristic (and by Claude, if an API key is set).
+[permissions.expect]
+"/admin/*" = ["admin"]
