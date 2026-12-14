@@ -1,0 +1,520 @@
+{
+  "_note": "Build eval/fixtures/reference_findings.json: one hand-written finding per planted bug.\n\nThese are NOT agent output. They are a fixed input for checking the test generator:\nevery test generated from them must fail on the buggy shop and pass on the fixed shop.",
+  "findings": [
+    {
+      "title": "Checkout accepts an invalid email address",
+      "severity": "medium",
+      "category": "validation",
+      "role": "customer",
+      "url": "/checkout",
+      "expected": "An error 'Enter a valid email address' is shown and no order is placed.",
+      "actual": "The order is placed with email 'not-an-email'.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "navigate",
+          "url": "/products",
+          "locator": null,
+          "value": "/products",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 2,
+          "action": "click",
+          "url": "/products",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Add Laptop Stand to cart"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 3,
+          "action": "navigate",
+          "url": "/checkout",
+          "locator": null,
+          "value": "/checkout",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 4,
+          "action": "fill",
+          "url": "/checkout",
+          "locator": {
+            "by": "label",
+            "value": "Full name",
+            "name": null
+          },
+          "value": "Test User",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 5,
+          "action": "fill",
+          "url": "/checkout",
+          "locator": {
+            "by": "label",
+            "value": "Email",
+            "name": null
+          },
+          "value": "not-an-email",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 6,
+          "action": "fill",
+          "url": "/checkout",
+          "locator": {
+            "by": "label",
+            "value": "Address",
+            "name": null
+          },
+          "value": "1 Test Street",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 7,
+          "action": "fill",
+          "url": "/checkout",
+          "locator": {
+            "by": "label",
+            "value": "Postal code",
+            "name": null
+          },
+          "value": "12345",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 8,
+          "action": "fill",
+          "url": "/checkout",
+          "locator": {
+            "by": "label",
+            "value": "Card number",
+            "name": null
+          },
+          "value": "4242 4242 4242 4242",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 9,
+          "action": "click",
+          "url": "/checkout",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Place order"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "check": {
+        "type": "visible",
+        "locator": {
+          "by": "testid",
+          "value": "error-email",
+          "name": null
+        },
+        "expected": null,
+        "path": null
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-001"
+    },
+    {
+      "title": "SAVE10 discount is wrong when quantity is 2",
+      "severity": "high",
+      "category": "functional",
+      "role": "customer",
+      "url": "/cart",
+      "expected": "Total is $54.00 (10% off $60.00).",
+      "actual": "Total is $57.00.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "navigate",
+          "url": "/products",
+          "locator": null,
+          "value": "/products",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 2,
+          "action": "click",
+          "url": "/products",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Add Laptop Stand to cart"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 3,
+          "action": "fill",
+          "url": "/cart",
+          "locator": {
+            "by": "label",
+            "value": "Quantity for Laptop Stand",
+            "name": null
+          },
+          "value": "2",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 4,
+          "action": "click",
+          "url": "/cart",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Update quantity for Laptop Stand"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 5,
+          "action": "fill",
+          "url": "/cart",
+          "locator": {
+            "by": "label",
+            "value": "Discount code",
+            "name": null
+          },
+          "value": "SAVE10",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 6,
+          "action": "click",
+          "url": "/cart",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Apply discount"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "check": {
+        "type": "text_equals",
+        "locator": {
+          "by": "testid",
+          "value": "cart-total",
+          "name": null
+        },
+        "expected": "$54.00",
+        "path": null
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-002"
+    },
+    {
+      "title": "'Clear cart' button does nothing",
+      "severity": "medium",
+      "category": "functional",
+      "role": "customer",
+      "url": "/cart",
+      "expected": "The cart is emptied.",
+      "actual": "The cart still contains the item.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "navigate",
+          "url": "/products",
+          "locator": null,
+          "value": "/products",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 2,
+          "action": "click",
+          "url": "/products",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Add Laptop Stand to cart"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 3,
+          "action": "click",
+          "url": "/cart",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Clear cart"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "check": {
+        "type": "not_visible",
+        "locator": {
+          "by": "testid",
+          "value": "cart-line",
+          "name": null
+        },
+        "expected": null,
+        "path": null
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-003"
+    },
+    {
+      "title": "Empty product search returns HTTP 500",
+      "severity": "high",
+      "category": "error",
+      "role": "customer",
+      "url": "/products?q=",
+      "expected": "An empty search shows all products.",
+      "actual": "HTTP 500 Internal Server Error.",
+      "steps": [],
+      "check": {
+        "type": "status_ok",
+        "locator": null,
+        "expected": null,
+        "path": "/products?q="
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-004"
+    },
+    {
+      "title": "Product search is case-sensitive",
+      "severity": "low",
+      "category": "functional",
+      "role": "customer",
+      "url": "/products?q=mouse",
+      "expected": "Searching 'mouse' finds 'Wireless Mouse'.",
+      "actual": "0 products found.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "navigate",
+          "url": "/products",
+          "locator": null,
+          "value": "/products",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 2,
+          "action": "fill",
+          "url": "/products",
+          "locator": {
+            "by": "label",
+            "value": "Search products",
+            "name": null
+          },
+          "value": "mouse",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 3,
+          "action": "click",
+          "url": "/products",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Search"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "check": {
+        "type": "text_equals",
+        "locator": {
+          "by": "testid",
+          "value": "result-count",
+          "name": null
+        },
+        "expected": "1 product(s)",
+        "path": null
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-005"
+    },
+    {
+      "title": "Product images have no alt text",
+      "severity": "medium",
+      "category": "accessibility",
+      "role": "customer",
+      "url": "/products",
+      "expected": "Every image has alt text.",
+      "actual": "4 images have no alt attribute.",
+      "steps": [],
+      "check": {
+        "type": "images_have_alt",
+        "locator": null,
+        "expected": null,
+        "path": "/products"
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-006"
+    },
+    {
+      "title": "My orders page is slow",
+      "severity": "medium",
+      "category": "performance",
+      "role": "customer",
+      "url": "/orders",
+      "expected": "Loads in under 2000 ms.",
+      "actual": "Takes about 3000 ms.",
+      "steps": [],
+      "check": {
+        "type": "max_load_ms",
+        "locator": null,
+        "expected": "2000",
+        "path": "/orders"
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-007"
+    },
+    {
+      "title": "Customer can open the admin orders page",
+      "severity": "critical",
+      "category": "permissions",
+      "role": "customer",
+      "url": "/admin/orders",
+      "expected": "Customers get 403 or are redirected.",
+      "actual": "Customers see every order with emails and addresses.",
+      "steps": [],
+      "check": {
+        "type": "access_denied",
+        "locator": null,
+        "expected": null,
+        "path": "/admin/orders"
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-008"
+    },
+    {
+      "title": "Cart accepts a negative quantity",
+      "severity": "high",
+      "category": "validation",
+      "role": "customer",
+      "url": "/cart",
+      "expected": "Quantity -1 is rejected; total stays $30.00.",
+      "actual": "Total becomes -$30.00.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "navigate",
+          "url": "/products",
+          "locator": null,
+          "value": "/products",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 2,
+          "action": "click",
+          "url": "/products",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Add Laptop Stand to cart"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 3,
+          "action": "fill",
+          "url": "/cart",
+          "locator": {
+            "by": "label",
+            "value": "Quantity for Laptop Stand",
+            "name": null
+          },
+          "value": "-1",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "n": 4,
+          "action": "click",
+          "url": "/cart",
+          "locator": {
+            "by": "role",
+            "value": "button",
+            "name": "Update quantity for Laptop Stand"
+          },
+          "value": null,
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "check": {
+        "type": "text_equals",
+        "locator": {
+          "by": "testid",
+          "value": "cart-total",
+          "name": null
+        },
+        "expected": "$30.00",
+        "path": null
+      },
+      "source": "reference",
+      "status": "confirmed",
+      "screenshots": [],
+      "tests": {},
+      "id": "REF-009"
+    }
+  ]
+}
