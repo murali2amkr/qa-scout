@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import time
 from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlencode, urljoin, urlparse
@@ -164,6 +165,7 @@ def run_permissions(
         result.trace.append({"kind": kind, "text": text[:600]})
         log(kind, text)
 
+    started = time.monotonic()
     confirmer = Confirmer(pw_browser, cfg, run_dir, trace)
     a11y_checked: set[str] = set()
 
@@ -193,7 +195,9 @@ def run_permissions(
                     continue
                 r = browser.navigate(path)
                 landed = browser.path()
-                reachable = (r.get("status") or 500) < 400 and urlparse(landed).path == urlparse(path).path
+                # Reachable = same page as admin lands on (e.g. "/" redirects to /products for everyone).
+                admin_landed = urlparse(admin_info["landed"]).path
+                reachable = (r.get("status") or 500) < 400 and urlparse(landed).path == admin_landed
                 matrix[path][role] = str(r.get("status")) if reachable else f"denied ({r.get('status')})"
                 if not reachable:
                     continue
@@ -252,6 +256,7 @@ def run_permissions(
     result.rejected = confirmer.rejected
     if llm:
         usage["cost_usd"] = round(cost_usd(llm.model, usage["input_tokens"], usage["output_tokens"]), 4)
+    usage["seconds"] = round(time.monotonic() - started, 1)
     result.usage = usage
     result.stop_reason = "crawl complete"
     return result

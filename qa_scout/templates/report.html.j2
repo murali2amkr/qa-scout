@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>qa-scout report · {{ r.mode }} · {{ r.started_at }}</title>
+<style>
+  :root { --crit:#9f1239; --high:#c2410c; --med:#a16207; --low:#475569; --ok:#15803d; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1e293b; }
+  header { background: #0f172a; color: #fff; padding: 1.2rem 2rem; }
+  header h1 { margin: 0 0 .3rem; font-size: 1.4rem; }
+  header .meta { color: #cbd5e1; font-size: .9rem; }
+  main { max-width: 1050px; margin: 1.5rem auto; padding: 0 1rem; }
+  .stats { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: .6rem 1rem; min-width: 110px; }
+  .stat b { display: block; font-size: 1.4rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+  .card h3 { margin: 0 0 .4rem; }
+  .badge { display: inline-block; padding: .1rem .5rem; border-radius: 99px; color: #fff; font-size: .75rem; font-weight: 600; text-transform: uppercase; }
+  .critical { background: var(--crit); } .high { background: var(--high); } .medium { background: var(--med); } .low { background: var(--low); }
+  .tag { display: inline-block; padding: .1rem .5rem; border-radius: 4px; background: #e2e8f0; font-size: .75rem; margin-left: .3rem; }
+  .confirmed { background: #dcfce7; color: var(--ok); } .suspected { background: #fef9c3; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .box { background: #f8fafc; border-radius: 6px; padding: .5rem .8rem; }
+  pre { background: #0f172a; color: #e2e8f0; padding: .8rem; border-radius: 6px; overflow-x: auto; font-size: .8rem; }
+  img.shot { max-width: 300px; border: 1px solid #cbd5e1; border-radius: 4px; margin: .3rem .3rem 0 0; }
+  table { border-collapse: collapse; width: 100%; background: #fff; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: .4rem .6rem; text-align: left; font-size: .9rem; }
+  .bad { color: var(--crit); font-weight: 600; }
+  .banner { padding: 1rem 1.2rem; border-radius: 10px; font-size: 1.2rem; font-weight: 600; margin-bottom: 1rem; }
+  .yes { background: #dcfce7; color: var(--ok); } .no { background: #fee2e2; color: var(--crit); }
+  details summary { cursor: pointer; font-weight: 600; margin: .4rem 0; }
+  .trace li { margin: .15rem 0; font-family: ui-monospace, monospace; font-size: .8rem; }
+  .k { color: #64748b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>qa-scout · {{ r.mode }}{% if r.dry_run %} · dry-run{% endif %}</h1>
+  <div class="meta">Target <b>{{ r.target }}</b> · role {{ r.role }} · model {{ r.model }} · {{ r.started_at }}</div>
+  <div class="meta">Goal: {{ r.goal }}</div>
+</header>
+<main>
+  {% if r.mode == "reproduce" %}
+    <div class="banner {{ 'yes' if r.reproduced else 'no' }}">
+      {{ "Reproduced" if r.reproduced else "Not reproduced" }} — "{{ r.goal }}"
+    </div>
+  {% endif %}
+
+  <div class="stats">
+    <div class="stat"><b>{{ confirmed|length }}</b>confirmed</div>
+    <div class="stat"><b>{{ suspected|length }}</b>to review</div>
+    <div class="stat"><b>{{ r.rejected|length }}</b>disproved by replay</div>
+    <div class="stat"><b>${{ "%.2f"|format(r.usage.get("cost_usd", 0)) }}</b>API cost</div>
+    <div class="stat"><b>{{ r.usage.get("steps", "–") }}</b>browser steps</div>
+    <div class="stat"><b>{{ r.usage.get("llm_calls", "–") }}</b>LLM calls</div>
+    <div class="stat"><b>{{ r.usage.get("seconds", "–") }}s</b>run time</div>
+  </div>
+  <p class="k">Stopped because: {{ r.stop_reason or "–" }}{% if r.summary %} · Agent summary: {{ r.summary }}{% endif %}</p>
+
+  <h2>Findings</h2>
+  {% for f in findings %}
+  <div class="card" id="{{ f.id }}">
+    <h3><span class="badge {{ f.severity }}">{{ f.severity }}</span> {{ f.id }} · {{ f.title }}</h3>
+    <div>
+      <span class="tag">{{ f.category }}</span><span class="tag">role: {{ f.role }}</span>
+      <span class="tag">found by: {{ f.source }}</span><span class="tag {{ f.status }}">{{ f.status }}</span>
+      <span class="tag">{{ f.url }}</span>
+    </div>
+    <div class="grid2" style="margin-top:.6rem">
+      <div class="box"><b>Expected</b><br>{{ f.expected }}</div>
+      <div class="box"><b>Actual</b><br>{{ f.actual }}</div>
+    </div>
+    {% if f.steps %}<p><b>Steps to reproduce</b> (as role <i>{{ f.role }}</i>)</p>
+      <ol>{% for s in f.steps %}<li>{{ s.describe() }}</li>{% endfor %}</ol>{% endif %}
+    {% if f.check %}<p><b>Check:</b> {{ f.check.describe() }}</p>{% endif %}
+    {% for shot in f.screenshots %}<a href="{{ shot }}"><img class="shot" src="{{ shot }}" alt="Screenshot for {{ f.id }}"></a>{% endfor %}
+    {% for fmt, code in tests[f.id].items() %}
+      <details><summary>Generated {{ fmt }} test</summary><pre>{{ code }}</pre></details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>No findings.</p>
+  {% endfor %}
+
+  {% if r.permissions %}
+  <h2>Role access matrix</h2>
+  <p class="k">Pages found while crawling as {{ r.permissions.roles[0] }}, opened as each role.</p>
+  <table><thead><tr><th>Page</th>{% for role in r.permissions.roles %}<th>{{ role }}</th>{% endfor %}</tr></thead><tbody>
+  {% for path, row in r.permissions.matrix.items() %}
+    <tr><td>{{ path }}</td>{% for role in r.permissions.roles %}{% set v = row.get(role, "–") %}<td class="{{ 'bad' if 'should be denied' in v else '' }}">{{ v }}</td>{% endfor %}</tr>
+  {% endfor %}</tbody></table>
+  {% endif %}
+
+  {% if r.plan %}
+  <h2>Test ideas the agent planned</h2>
+  <ul>{% for idea in r.plan %}<li><span class="tag">{{ idea.kind }}</span> {{ idea.idea }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if r.rejected %}
+  <h2>Suspicions disproved by replay</h2>
+  <p class="k">The agent or a detector suspected these, but replaying the steps in a fresh session showed the app behaving correctly. They are not reported as bugs.</p>
+  <ul>{% for x in r.rejected %}<li><b>{{ x.title }}</b> ({{ x.source }}) — {{ x.reason }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2>Agent trace</h2>
+  <details><summary>{{ r.trace|length }} events</summary>
+  <ol class="trace">{% for t in r.trace %}<li><span class="k">[{{ t.kind }}]</span> {{ t.text }}</li>{% endfor %}</ol>
+  </details>
+</main>
+</body>
+</html>

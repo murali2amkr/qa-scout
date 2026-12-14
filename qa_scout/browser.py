@@ -9,6 +9,7 @@ model noticing them.
 
 from __future__ import annotations
 
+import itertools
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -59,6 +60,9 @@ class PageSignals:
     blocked: list[str] = field(default_factory=list)
 
 
+_SHOT_COUNTER = itertools.count(1)  # global, so parallel/replay sessions never overwrite screenshots
+
+
 class SessionExpired(RuntimeError):
     pass
 
@@ -77,7 +81,6 @@ class Browser:
         self.last_status: int | None = None
         self.last_load_ms: int | None = None
         self.relogins = 0
-        self._shot = 0
         self.context = None
         self.page: Page | None = None
 
@@ -96,9 +99,7 @@ class Browser:
         self.context.route("**/*", self._guard)
         self.page = self.context.new_page()
         self.page.set_default_timeout(8000)
-        self.page.on(
-            "console", lambda m: m.type == "error" and self.signals.console_errors.append(m.text[:300])
-        )
+        self.page.on("console", self._on_console)
         self.page.on("pageerror", lambda e: self.signals.console_errors.append(f"Uncaught: {str(e)[:300]}"))
         self.page.on("response", self._on_response)
 
@@ -117,6 +118,12 @@ class Browser:
             route.abort("blockedbyclient")
         else:
             route.continue_()
+
+    def _on_console(self, msg) -> None:
+        # "Failed to load resource" is the browser echoing an HTTP error status; those are already
+        # reported (with better detail) by the response listener, so don't count them twice.
+        if msg.type == "error" and not msg.text.startswith("Failed to load resource"):
+            self.signals.console_errors.append(msg.text[:300])
 
     def _on_response(self, response) -> None:
         req = response.request
@@ -261,11 +268,10 @@ class Browser:
 
     # ------------------------------------------------------------ observation
     def screenshot(self, label: str = "page") -> str:
-        self._shot += 1
         shots = self.run_dir / "screenshots"
         shots.mkdir(parents=True, exist_ok=True)
         safe = "".join(c if c.isalnum() else "-" for c in label)[:40]
-        path = shots / f"{self.role}-{self._shot:03d}-{safe}.png"
+        path = shots / f"{next(_SHOT_COUNTER):03d}-{self.role}-{safe}.png"
         self.page.screenshot(path=str(path), full_page=True)
         return str(path.relative_to(self.run_dir))
 
